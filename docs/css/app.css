@@ -340,3 +340,9 @@ table.t td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-
 #primeHero .hero-yt { position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity .8s; pointer-events: none; }
 #primeHero.yt-on .hero-yt { opacity: 1; }
 #primeHero .hero-yt iframe { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); border: 0; pointer-events: none; }
+
+/* デモ表示のバー */
+.demo-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 90; background: #7a5b1e; color: #fff; font-size: 11px; line-height: 1.5; padding: 4px 10px; text-align: center; }
+.demo-bar a { color: #fff; text-decoration: underline; opacity: .8 }
+.demo-bar a.on { opacity: 1; font-weight: 700 }
+body.is-demo { padding-top: 26px; }

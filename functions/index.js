@@ -152,6 +152,7 @@ exports.redeemToken = onCall(async (req) => {
 exports.mintHandoff = onCall(async (req) => {
   const auth = requireAuth(req);
   if (auth.token.role !== 'member') throw new HttpsError('permission-denied', 'お客様のみ');
+  if (auth.token.demo) return { ok: true, demo: true }; // デモ表示：何も保存しない
   const kind = (req.data && req.data.kind) === 'install' ? 'install' : 'qr';
   const ttl = kind === 'install' ? 60 * 60 : TOKEN_TTL_SEC;
   const recent = await db.collection('tokens').where('cid', '==', auth.uid).where('used', '==', false).get();
@@ -212,6 +213,7 @@ exports.claimInstallConfirm = onCall(async (req) => {
 exports.savePrefs = onCall(async (req) => {
   const auth = requireAuth(req);
   if (auth.token.role !== 'member') throw new HttpsError('permission-denied', 'お客様のみ');
+  if (auth.token.demo) return { ok: true, demo: true }; // デモ表示：何も保存しない
   const email = !!(req.data && req.data.email);
   const ms = await db.collection('memberships').where('cid', '==', auth.uid).get();
   const batch = db.batch();
@@ -220,10 +222,33 @@ exports.savePrefs = onCall(async (req) => {
   return { ok: true, email };
 });
 
+/* ---------- 2c. 登録なしで、お客様の画面を見る（ご確認用のデモ） ---------- */
+// 共通のデモ用の会員（架空）にログインする。保存・通知・問い合わせは、すべて何もしない（requireAuth後の demo 判定）
+const DEMO = {
+  prime: { cid: 'demo_prime', props: ['prime', 'hayama24', 'meguro62'] },
+  property: { cid: 'demo_property', props: ['hayama24'] },
+};
+exports.demoLogin = onCall(async (req) => {
+  const kind = (req.data && req.data.kind) === 'property' ? 'property' : 'prime';
+  const d = DEMO[kind];
+  const ap = await activeProps();
+  const props = d.props.filter((x) => ap.includes(x));
+  const batch = db.batch();
+  props.forEach((property, i) => {
+    const mid = `${d.cid}_${property}`;
+    batch.set(db.collection('contacts').doc(mid), { cid: d.cid, property, name: 'デモ 太郎', email: 'demo@example.com', phone: '090-0000-0000', consentAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(), demo: true }, { merge: true });
+    batch.set(db.collection('memberships').doc(mid), { cid: d.cid, anonId: 'm_demo' + kind, property, tags: ['demo'], joinedAt: Timestamp.fromMillis(Date.now() - i * 1000), lastSeenAt: null, pushEnabled: false, demo: true, emailOptIn: false }, { merge: true });
+  });
+  await batch.commit();
+  const customToken = await admin.auth().createCustomToken(d.cid, { role: 'member', demo: true });
+  return { customToken };
+});
+
 /* ---------- 3. プッシュ通知の宛先 ---------- */
 exports.savePushToken = onCall(async (req) => {
   const auth = requireAuth(req);
   if (auth.token.role !== 'member') throw new HttpsError('permission-denied', 'お客様のみ');
+  if (auth.token.demo) return { ok: true, demo: true }; // デモ表示：何も保存しない
   const token = clean(req.data && req.data.token, 400);
   if (!token) throw new HttpsError('invalid-argument', 'token required');
   const cid = auth.uid;
@@ -413,6 +438,7 @@ exports.dispatchScheduled = onSchedule({ schedule: 'every 1 minutes', timeZone: 
 exports.submitInquiry = onCall(async (req) => {
   const auth = requireAuth(req);
   if (auth.token.role !== 'member') throw new HttpsError('permission-denied', 'お客様のみ');
+  if (auth.token.demo) return { ok: true, demo: true }; // デモ表示：何も保存しない
   const ap = await activeProps();
   const props = (Array.isArray(req.data && req.data.properties) ? req.data.properties : []).filter((p) => ap.includes(p));
   if (!props.length) throw new HttpsError('invalid-argument', '物件を選んでください');
@@ -438,6 +464,7 @@ exports.submitInquiry = onCall(async (req) => {
 exports.logEvent = onCall(async (req) => {
   const auth = requireAuth(req);
   if (auth.token.role !== 'member') return { ok: false };
+  if (auth.token.demo) return { ok: true, demo: true };
   const type = clean(req.data && req.data.type, 20);
   if (!['open', 'notice_open', 'checkin'].includes(type)) throw new HttpsError('invalid-argument', 'type');
   const ms = await db.collection('memberships').where('cid', '==', auth.uid).get();
@@ -648,6 +675,7 @@ exports.sendGuide = onCall({ memory: '512MiB' }, async (req) => {
 exports.markGuideRead = onCall(async (req) => {
   const auth = requireAuth(req);
   if (auth.token.role !== 'member') throw new HttpsError('permission-denied', 'お客様のみ');
+  if (auth.token.demo) return { ok: true, demo: true }; // デモ表示：何も保存しない
   const ref = db.collection('guides').doc(clean(req.data && req.data.id, 60));
   const snap = await ref.get();
   if (!snap.exists || snap.data().cid !== auth.uid) throw new HttpsError('not-found', 'ご案内が見つかりません');

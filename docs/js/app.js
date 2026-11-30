@@ -1,7 +1,7 @@
 // PRIME PASS お客様アプリ（登録の引き継ぎ → ホーム → 物件 → クラフトマン → お知らせ → お問い合わせ・来場予約）
 // 画像・動画は、ES CON プライムメンバーシップ サイトの素材。ログインした方だけが読める場所（Firebase Storage）から読み込む。
 import {
-  auth, db, authReady, call, signInWithCustomToken, collection, query, where, getDocs, doc, getDoc, $, $$, esc, fmtDate,
+  auth, db, authReady, call, signInWithCustomToken, signOut, collection, query, where, getDocs, doc, getDoc, $, $$, esc, fmtDate,
 } from './fb.js';
 import { assetKey, ENV_LABEL } from './config.js';
 
@@ -138,6 +138,7 @@ function viewWelcome() {
     <p class="muted" style="margin:14px 0 22px">PRIME PASS は、会員のお客様だけにお届けする、物件情報アプリです。ご利用には、エントリーフォームからのご登録が必要です。</p>
     <a class="btn" href="form/">登録フォームへ（サンプル）</a>
     <p class="xs muted" style="margin-top:14px">※${ENV_LABEL}。サンプルフォームは、ES CON様のエントリーフォームの代わりです。</p>
+    <div class="note-box" style="margin-top:22px;display:block"><b>登録なしで、画面を見る（ご確認用）</b><br><a href="?demo=prime" style="color:inherit;text-decoration:underline">プライムサイトから登録した場合の画面</a><br><a href="?demo=property" style="color:inherit;text-decoration:underline">物件の限定ページから登録した場合の画面</a></div>
   </div>`;
 }
 
@@ -738,6 +739,15 @@ async function boot() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./firebase-messaging-sw.js').catch(() => {});
   const u0 = await authReady;
   const qs = new URLSearchParams(location.search);
+  if (qs.get('demo')) {
+    app.innerHTML = '<div class="section center" style="padding-top:30vh"><p class="eyebrow">PRIME PASS</p><div class="pp-spin" aria-hidden="true"></div><p class="h2">デモ画面を準備しています…</p></div>';
+    try {
+      const r = await call('demoLogin')({ kind: qs.get('demo') === 'property' ? 'property' : 'prime' });
+      await signInWithCustomToken(auth, r.data.customToken);
+      history.replaceState(null, '', location.pathname + '#/home');
+    } catch (e) { app.innerHTML = `<div class="section" style="padding-top:20vh"><h1 class="display-jp">デモ画面を開けませんでした</h1><div class="banner err" style="margin-top:16px">${esc(e.message)}</div></div>`; return; }
+    qs.delete('t'); qs.delete('i');
+  }
   const isInstallTok = !qs.get('t') && !!qs.get('i');
   const t = qs.get('t') || qs.get('i');
   if (t && u0 && isInstallTok) { if (isStandalone()) history.replaceState(null, '', location.pathname + location.hash); } // 追加用の番号：すでにログイン済みなら使わない（Safariでは、URLに残す）
@@ -763,7 +773,15 @@ async function boot() {
     } catch (e) { toast('データを読み込めませんでした：' + e.message); }
   }
   if (S.user && !location.hash) location.hash = '#/home';
-  try { if (S.user && isStandalone() && !localStorage.getItem('pp.ready')) { localStorage.setItem('pp.ready', '1'); location.hash = '#/push'; } } catch { /* noop */ }
+  if (S.user && String(S.user.uid).startsWith('demo_')) {
+    const kind = String(S.user.uid) === 'demo_property' ? 'property' : 'prime';
+    document.body.classList.add('is-demo');
+    const bar = document.createElement('div'); bar.className = 'demo-bar';
+    bar.innerHTML = `デモ表示（登録なし・ご確認用）　<a href="?demo=prime"${kind === 'prime' ? ' class="on"' : ''}>プライム登録の画面</a> ／ <a href="?demo=property"${kind === 'property' ? ' class="on"' : ''}>物件登録の画面</a> ／ <a href="#" id="demoExit">終了</a>`;
+    document.body.appendChild(bar);
+    $('#demoExit').addEventListener('click', async (e) => { e.preventDefault(); await signOut(auth); location.href = location.pathname; });
+  }
+  try { if (S.user && !String(S.user.uid).startsWith('demo_') && isStandalone() && !localStorage.getItem('pp.ready')) { localStorage.setItem('pp.ready', '1'); location.hash = '#/push'; } } catch { /* noop */ }
   route();
 }
 boot();
