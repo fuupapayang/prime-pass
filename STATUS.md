@@ -21,6 +21,12 @@
 8. 管理画面：6役割（ADEX、QLEA、ES CON本社、物件担当者1〜3）＋プライム担当（staff4＝エスコン プライムのみ）。二段階認証（認証アプリ）必須
 9. 承認フロー（目黒は承認必須）、予約配信、物件画像、担当者からのご案内、コンテンツ管理
 
+## デモ表示（登録なしで、お客様の画面を見る。クライアント確認用）
+- プライムサイトから登録した場合の画面：https://fuupapayang.github.io/prime-pass/?demo=prime
+- 物件の限定ページから登録した場合の画面：https://fuupapayang.github.io/prime-pass/?demo=property
+- 共通のデモ会員（架空、「デモ 太郎」）にログイン。問い合わせ・来場予約・通知の登録・設定の保存は、何も保存しない。上部に「デモ表示」バーが出る
+- 管理画面の登録者一覧には、「デモ 太郎」が出る（葉山・目黒・エスコン プライム）
+
 ## テスト用アカウント・秘密情報（Gitには入っていません）
 - `.local/test-accounts.txt`（共通パスワード、設定キー）、`.local/mfa-secrets.json`、`.local/mfa-qr.html`（認証アプリ用QR）
 - 認証アプリを登録し直す必要がある場合は、`scripts/seed.mjs`（全データを作り直す。登録者のテストデータも消える）か、`scripts/add-staff4.mjs`（staff4のみ）
