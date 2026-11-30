@@ -777,7 +777,7 @@ async function boot() {
     const kind = String(S.user.uid) === 'demo_property' ? 'property' : 'prime';
     document.body.classList.add('is-demo');
     const bar = document.createElement('div'); bar.className = 'demo-bar';
-    bar.innerHTML = `デモ表示（登録なし・ご確認用）　<a href="?demo=prime"${kind === 'prime' ? ' class="on"' : ''}>プライム登録の画面</a> ／ <a href="?demo=property"${kind === 'property' ? ' class="on"' : ''}>物件登録の画面</a> ／ <a href="#" id="demoExit">終了</a>`;
+    bar.innerHTML = `デモ表示　<a href="?demo=prime"${kind === 'prime' ? ' class="on"' : ''}>プライム登録</a> ／ <a href="?demo=property"${kind === 'property' ? ' class="on"' : ''}>物件登録</a> ／ <a href="#" id="demoExit">終了</a>`;
     document.body.appendChild(bar);
     $('#demoExit').addEventListener('click', async (e) => { e.preventDefault(); await signOut(auth); location.href = location.pathname; });
   }
