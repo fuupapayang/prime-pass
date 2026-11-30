@@ -48,7 +48,8 @@ async function audit(actor, action, detail) {
 }
 
 // 担当者（ADEX・QLEA・ES CON本社・物件担当者）は、二段階認証（認証アプリ）でログインした場合だけ、操作できる
-const hasMfa = (auth) => !!(auth.token.firebase && auth.token.firebase.sign_in_second_factor === 'totp');
+// noMfa：クライアント確認用アカウントだけ（scripts/client-review.mjs が付ける。削除すれば、元に戻る）
+const hasMfa = (auth) => auth.token.noMfa === true || !!(auth.token.firebase && auth.token.firebase.sign_in_second_factor === 'totp');
 function requireAuth(req) {
   if (!req.auth) throw new HttpsError('unauthenticated', 'ログインが必要です');
   const r = req.auth.token.role;

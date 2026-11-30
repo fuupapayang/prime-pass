@@ -8,7 +8,7 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function role() { return request.auth.token.role; }
     // 担当者（ADEX・QLEA・ES CON本社・物件担当者）は、二段階認証（認証アプリ）でログインしているときだけ。お客様は、対象外
-    function mfaOk() { return request.auth.token.firebase.sign_in_second_factor == 'totp'; }
+    function mfaOk() { return request.auth.token.get('noMfa', false) == true || request.auth.token.firebase.sign_in_second_factor == 'totp'; }
     function isRole(r) { return signedIn() && role() == r && (r == 'member' || mfaOk()); }
     function isStaffOf(p) { return isRole('staff') && p in request.auth.token.properties; }
 

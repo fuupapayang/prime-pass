@@ -9,6 +9,7 @@ const root = $('#root');
 let PROPS = [];
 let PNAMES = {};
 const REGIONS = ['首都圏', '関西', '西日本', '九州・沖縄', '北海道', '中部', '海外'];
+const t0NoMfa = () => !!(S.claims && S.claims.noMfa);
 const ROLE_LABEL = { adex: 'ADEX', qlea: 'QLEA', escon: 'ES CON本社', staff: '物件担当者' };
 const S = { claims: null, user: null, tab: 'overview', data: {}, propDocs: [], assets: {}, prop: 'all', detail: null, q: '', mfilter: 'all', istatus: 'new' };
 const imgOf = (id) => (S.propDocs.find((p) => p.id === id) || {}).imageUrl || S.assets[assetKey(id)] || '';
@@ -400,7 +401,7 @@ function tabMenu() {
   return `<p class="eyebrow">Membership management</p><h1 class="display" style="font-size:32px;margin-bottom:14px">Management</h1>
   <div style="background:var(--green);color:#fff;padding:16px;display:flex;gap:14px;align-items:center;margin-bottom:18px"><span style="width:44px;height:44px;background:var(--gold);display:grid;place-items:center;font-family:var(--serif-jp);font-size:18px">${esc(initial(S.user.displayName || roleName()))}</span><div><div>${esc(S.user.displayName || roleName())}</div><div class="xs" style="opacity:.8">${esc(roleName())}</div></div></div>
   <div style="border-top:1px solid var(--line)">${menuItems().map(([k, l, d]) => `<a href="#" data-gotab="${k}" style="display:flex;justify-content:space-between;align-items:center;padding:16px 2px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit"><span><b style="font-weight:500">${l}</b><br><span class="xs muted">${d}</span></span><span class="muted">›</span></a>`).join('')}</div>
-  <div class="kv" style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);margin-top:8px"><span class="muted">二段階認証</span><span style="color:var(--ok)">有効（認証アプリ）</span></div><p class="xs muted" style="margin-top:12px">${esc(roleSummary())}</p>
+  <div class="kv" style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);margin-top:8px"><span class="muted">二段階認証</span><span style="color:var(--ok)">${t0NoMfa() ? 'なし（確認用）' : '有効（認証アプリ）'}</span></div><p class="xs muted" style="margin-top:12px">${esc(roleSummary())}</p>
   <button class="btn ghost" id="lo2" style="margin-top:18px;color:var(--danger);border-color:var(--danger)">ログアウト</button>`;
 }
 
@@ -702,7 +703,7 @@ onAuthStateChanged(auth, async (u) => {
   if (!u) { S.user = null; return viewLogin(); }
   const t = await u.getIdTokenResult(true);
   if (!t.claims.role || t.claims.role === 'member') { await signOut(auth); return viewLogin('<div class="banner err">この画面は、担当者のみご利用いただけます</div>'); }
-  if (!(t.claims.firebase && t.claims.firebase.sign_in_second_factor === 'totp')) {
+  if (t.claims.noMfa !== true && !(t.claims.firebase && t.claims.firebase.sign_in_second_factor === 'totp')) {
     if (multiFactor(u).enrolledFactors.length === 0) return viewEnroll(u); // 初めてのログイン：認証アプリを設定する
     await signOut(auth); return viewLogin('<div class="banner err">二段階認証が必要です。もう一度、ログインしてください</div>');
   }
