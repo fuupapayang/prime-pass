@@ -45,7 +45,7 @@ Google Cloud コンソール → 「APIとサービス」→「認証情報」�
 1. `tenants/<名前>/tenant.env` を作る（雛形：`tenants/TEMPLATE.env`）。コンソールで控えた値（プロジェクトID、APIキー、バケット名、送信者ID、アプリID）、アプリ名、`ENV_LABEL`（本番は空）を入れる。物件の一覧が、ES CONと違う場合は、`tenants/<名前>/properties.json` を置く
 2. `functions/.env.<プロジェクトID>` を作る（雛形：`functions/.env.example`）。バケット名、アプリのURL、受付窓口を呼べるURL（本番のURLだけ）
 3. `.firebaserc` に、別名を足す（例：`"escon": "prime-pass-escon"`）
-4. ルール・関数を公開：`firebase deploy --only firestore:rules,functions --project <ID>`
+4. ルール・関数を公開：`firebase deploy --only firestore:rules,storage,functions --project <ID>`（最初の公開は、途中で一部が失敗することがある。もう一度、実行すれば通る）。**そのあと、必ず `python3 scripts/fix-iam.py <ID>` を1回実行**（関数の公開設定と、ログインの鍵の署名権限。ないと、登録後にログインできない）
    - Cloud Scheduler（予約配信・毎分）と、カスタムトークンの権限は、初回の公開で、自動で作られる。権限のエラーが出たら、その場で対処する
 5. 初期データを入れる：物件の一覧、「エスコン プライム」の枠、**初期の管理者（ADEX）アカウント**。パスワードは、作った人だけに渡す。テスト用の共通パスワードは、使わない
    - `PP_TENANT=<名前> node scripts/...` で、接続先と秘密の置き場（`.local/<名前>/`）が、そのプロジェクトに切り替わる

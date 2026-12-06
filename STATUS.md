@@ -39,7 +39,7 @@
 - 公開：`scripts/deploy.sh escon [--dry-run]`（docs/ ＋ `tenants/<名>/overlay/` の上書き → rsync）。設定は `tenants/<名>/tenant.env`（NOINDEX、EXCLUDE、APP_URL）
 - 現状：escon.passme.jp は、練習用（テスト用Firebase smipocket-stg につないでいる。検索に載らない設定）。functions の許可先（CORS）に、4つのサブドメインを追加済み
 - コードの切り替え対応（済）：`functions/.env.<プロジェクトID>`、`tenants/<名前>/tenant.env`（FB_*）、`PP_TENANT=<名前>` で scripts の接続先を切り替え。手順は `PRODUCTION-SETUP.md`
-- 本番Firebase（escon）：プロジェクト `prime-pass-escon`（オーナーは fuu.papayang@gmail.com。QLEAのアカウントをオーナーに追加する予定）を作成済み。ウェブアプリ登録・Firestore（asia-northeast1）・ルール公開まで完了。設定値は `tenants/escon/firebase-prod.env`、`functions/.env.prime-pass-escon`、`.firebaserc` の別名 `escon`。**未完了：Blazeプランへの変更・請求先（QLEA）の設定（ご自身で）→ その後、Auth（メール・TOTP）、Storage、Functionsの公開、初期データ、tenant.env の差し替え**
+- 本番Firebase（escon）：プロジェクト `prime-pass-escon`（オーナーは fuu.papayang@gmail.com。QLEAのアカウントをオーナーに追加する予定）。**Blaze有効**（請求先アカウント 017CF9-4DB8AD-E33205。テスト環境の 015452-… とは別のアカウントで、新規に作られた。意図どおりか、要確認）。Auth（メール＋TOTP）・Firestore・Storage（東京）・ルール・Functions（全関数）・物件8件・素材43点・権限修正（scripts/fix-iam.py）まで完了。`PP_TENANT=escon node scripts/handoff-check.mjs` は、本番で全項目OK（テストデータは削除済み）。`tenants/escon/tenant.env` の接続先は本番に切替済みだが、**公開中の escon.passme.jp は、まだテスト環境につないだまま**（再公開で切替）。**未完了：最初の管理者（ADEX）アカウントの作成（メールアドレスが必要）→ 管理画面の初回ログイン（認証アプリの設定）→ deploy.sh escon で本番に切替 → 実機で通知まで確認 → NOINDEX 解除は公開時**
 - 未対応：デベロッパーごとのFirebase本番プロジェクト作成（escon は上記のとおり途中）（QLEA契約）と設定ファイルの差し替え、freadia・leven・lejade の `tenants/` 作成、メールの迷惑メール対策（SPF・DKIM・DMARC）、GTM（QLEAのコンテナ）のURL差し替え、本番ではescon-form／formを置かない（EXCLUDE）
 
 ## テスト用アカウント・秘密情報（Gitには入っていません）
