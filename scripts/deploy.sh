@@ -14,6 +14,8 @@ W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 cp -R docs/. "$W/"
 [ -d "tenants/$T/overlay" ] && cp -R "tenants/$T/overlay/." "$W/"
 for x in $EXCLUDE; do rm -rf "$W/$x"; done
+# 接続先（Firebase）・アプリ名などを、tenant.env の値に書き換える
+node scripts/build-config.mjs "$W" "tenants/$T"
 if [ -n "${APP_URL:-}" ] && [ -d "$W/escon-form" ]; then
   find "$W/escon-form" -type f \( -name '*.js' -o -name '*.html' \) -exec sed -i '' "s#https://fuupapayang.github.io/prime-pass/#${APP_URL}#g" {} +
 fi

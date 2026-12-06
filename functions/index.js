@@ -13,7 +13,8 @@ const { setGlobalOptions } = require('firebase-functions/v2');
 const { onRequest, onCall, HttpsError } = require('firebase-functions/v2/https');
 const admin = require('firebase-admin');
 const crypto = require('crypto');
-const BUCKET = 'smipocket-stg.firebasestorage.app';
+// プロジェクトごとの設定は、functions/.env.<プロジェクトID> から読む（なければ、テスト環境の値）
+const BUCKET = process.env.APP_BUCKET || 'smipocket-stg.firebasestorage.app';
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -22,17 +23,15 @@ const Timestamp = admin.firestore.Timestamp;
 
 setGlobalOptions({ region: 'asia-northeast1', maxInstances: 5, memory: '256MiB' });
 
-const SITE = 'https://fuupapayang.github.io/prime-pass/';
-const ALLOWED_ORIGINS = [
+const SITE = process.env.APP_SITE || 'https://fuupapayang.github.io/prime-pass/';
+// 受付窓口を呼べる画面のURL（カンマ区切り）。本番では、そのデベロッパーのURLだけにする
+const ALLOWED_ORIGINS = (process.env.APP_ORIGINS || [
   'https://fuupapayang.github.io',
   'https://escon.passme.jp',
-  'https://freadia.passme.jp',
-  'https://leven.passme.jp',
-  'https://lejade.passme.jp',
   'http://localhost:8080',
   'http://127.0.0.1:8080',
   'http://localhost:5000',
-];
+].join(',')).split(',').map((x) => x.trim()).filter(Boolean);
 // 物件の一覧は、Firestore の properties（掲載停止した物件は除く）。20秒だけ覚えておく
 let propCache = { at: 0, ids: [] };
 async function activeProps() {

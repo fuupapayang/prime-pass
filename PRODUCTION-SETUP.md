@@ -40,17 +40,24 @@ Google Cloud コンソール → 「APIとサービス」→「認証情報」�
 私が使うのは、あなたのMacの `gcloud` / `firebase` のログイン（オーナー）です。ログインは、ご自身で。
 
 ## 5. 私が行う設定【Claude】
-1. **コードを、プロジェクトごとに切り替えられるようにする**
-   - `functions/` の固定値（`BUCKET`・`SITE`・許可するURL）を、プロジェクトごとの設定ファイル（`.env.<プロジェクトID>`）から読む
-   - `.firebaserc` に、デベロッパーごとの別名を登録
-   - `scripts/` の固定値（`smipocket-stg`、APIキー）を、引数で指定できるようにする
-2. `tenants/<名前>/overlay/js/config.js` と `firebase-messaging-sw.js` に、接続設定を入れる
-3. ルール・関数を公開：`firebase deploy --only firestore:rules,functions --project <ID>`
-   - Cloud Scheduler（予約配信・毎分）と、関数の権限（カスタムトークンの発行）は、初回の公開で、自動で作られる。公開時に権限のエラーが出たら、その場で対処する
-4. 初期データを入れる：物件の一覧、「エスコン プライム」の枠、**初期の管理者（ADEX）アカウント**。**パスワードは、作った人だけに渡す。** テスト用の共通パスワードは、使わない
-5. ADEX の二段階認証を、初回ログインで設定（認証アプリ）
-6. `scripts/deploy.sh <名前>` で、画面を公開（練習用の `NOINDEX=1` を、本番で `0` に、`EXCLUDE` で、まねフォーム等を除く）
-7. 動作確認：登録 → 一時番号 → ホーム画面に追加 → 通知（実機）、権限（物件担当者が、他の物件を読めないこと）、`verify.mjs` の自動確認
+**コードの切り替え対応は、済み**（2026-12-06）。プロジェクトができたら、次の流れで進める。
+
+1. `tenants/<名前>/tenant.env` を作る（雛形：`tenants/TEMPLATE.env`）。コンソールで控えた値（プロジェクトID、APIキー、バケット名、送信者ID、アプリID）、アプリ名、`ENV_LABEL`（本番は空）を入れる。物件の一覧が、ES CONと違う場合は、`tenants/<名前>/properties.json` を置く
+2. `functions/.env.<プロジェクトID>` を作る（雛形：`functions/.env.example`）。バケット名、アプリのURL、受付窓口を呼べるURL（本番のURLだけ）
+3. `.firebaserc` に、別名を足す（例：`"escon": "prime-pass-escon"`）
+4. ルール・関数を公開：`firebase deploy --only firestore:rules,functions --project <ID>`
+   - Cloud Scheduler（予約配信・毎分）と、カスタムトークンの権限は、初回の公開で、自動で作られる。権限のエラーが出たら、その場で対処する
+5. 初期データを入れる：物件の一覧、「エスコン プライム」の枠、**初期の管理者（ADEX）アカウント**。パスワードは、作った人だけに渡す。テスト用の共通パスワードは、使わない
+   - `PP_TENANT=<名前> node scripts/...` で、接続先と秘密の置き場（`.local/<名前>/`）が、そのプロジェクトに切り替わる
+   - **`seed.mjs` は、全データを消して作り直す**ため、`PP_TENANT` を付けると、`PP_ALLOW_SEED=1` がない限り、実行を拒否する（本番での事故防止）
+6. ADEX の二段階認証を、初回ログインで設定（認証アプリ）
+7. `scripts/deploy.sh <名前>` で、画面を公開。公開時に、`config.js` と `firebase-messaging-sw.js` が、`tenant.env` の値で作り直される。本番では、`NOINDEX=0`、`EXCLUDE="escon-form form"`
+8. 動作確認：登録 → 一時番号 → ホーム画面に追加 → 通知（実機）、権限（物件担当者が、他の物件を読めないこと）、`PP_TENANT=<名前> node scripts/verify.mjs`（テスト用アカウントが必要なため、本番ではなく、検証用のプロジェクトで）
+
+**まだ、ES CON向けの内容が残っている箇所**（他のデベロッパーのとき、別途、対応が必要）
+- 画面の文言・ロゴ・色・アイコン・`manifest.webmanifest`（「PRIME PASS」の名前）
+- `functions/index.js` の、デモ表示用の会員（`demoLogin`：葉山・目黒の物件ID）と、プライム枠（`prime`）
+- `scripts/seed.mjs` の、ES CONの物件・アカウント名
 
 ## 6. 本番で、テスト環境から変えること（チェックリスト）
 - [ ] テスト用の共通パスワード・確認用アカウント（`review-*`）・デモ表示（`?demo=`）を、**本番に持ち込まない**（デモは、クライアント確認用に残すなら、別途判断）

@@ -6,9 +6,10 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes, createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { enrollTotp, signInWithMfa } from './mfa.mjs';
-const WEBKEY = 'AIzaSyC8f-gfj7rVvrkXwErw1bdC5HMixpI9kfA';
+import { P, WEBKEY, LOCAL, SITE_URL } from './project.mjs';
 
-const P = 'smipocket-stg';
+// 本番のプロジェクトでは、全データを消してしまうため、明示しない限り実行しない
+if (process.env.PP_TENANT && process.env.PP_ALLOW_SEED !== '1') { console.error('PP_TENANT 指定のプロジェクトでは、seed.mjs は全データを消して作り直します。テスト用のプロジェクトでだけ、PP_ALLOW_SEED=1 を付けて実行してください。'); process.exit(1); }
 const DOC = `projects/${P}/databases/(default)/documents`;
 const accessToken = () => execFileSync('gcloud', ['auth', 'print-access-token'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
 let TOKEN = accessToken();
@@ -23,8 +24,8 @@ async function api(method, url, body) {
 }
 
 /* ---- パスワード（初回に作り、.local に保存。2回目以降は同じものを使う） ---- */
-mkdirSync('.local', { recursive: true });
-const PWFILE = '.local/test-accounts.txt';
+mkdirSync(LOCAL, { recursive: true });
+const PWFILE = `${LOCAL}/test-accounts.txt`;
 let PASSWORD;
 if (existsSync(PWFILE)) {
   const m = readFileSync(PWFILE, 'utf8').match(/共通パスワード: (\S+)/);
@@ -64,7 +65,7 @@ for (const a of ACCOUNTS) {
 }
 
 /* ---- 二段階認証（認証アプリ）：テスト用アカウントを登録し、設定キーを .local に保存する ---- */
-const MFAFILE = '.local/mfa-secrets.json';
+const MFAFILE = `${LOCAL}/mfa-secrets.json`;
 const SECRETS = existsSync(MFAFILE) ? JSON.parse(readFileSync(MFAFILE, 'utf8')) : {};
 for (const a of ACCOUNTS) {
   let ok = false;
@@ -178,8 +179,8 @@ const lines = [
   '二段階認証（認証アプリ）の設定キー ※Google Authenticatorなどで「設定キーを入力」→ 種類は「時間ベース」',
   ...ACCOUNTS.map((a) => `${a.label}: ${SECRETS[a.email]}`),
   '',
-  '管理画面: https://fuupapayang.github.io/prime-pass/admin/',
-  'お客様の登録（サンプルフォーム）: https://fuupapayang.github.io/prime-pass/form/',
+  `管理画面: ${SITE_URL}admin/`,
+  `お客様の登録（サンプルフォーム）: ${SITE_URL}form/`,
 ];
 writeFileSync(PWFILE, lines.join('\n') + '\n');
 console.log(`OK: accounts=${ACCOUNTS.length} docs=${writes.length}`);

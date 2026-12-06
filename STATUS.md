@@ -38,6 +38,7 @@
 - 接続情報：`.local/xserver.env`、秘密鍵 `.local/xserver.key`（Git管理外）。サーバーパネルのSSH設定に、公開鍵（ラベル prime-pass-deploy）を1つ登録済み
 - 公開：`scripts/deploy.sh escon [--dry-run]`（docs/ ＋ `tenants/<名>/overlay/` の上書き → rsync）。設定は `tenants/<名>/tenant.env`（NOINDEX、EXCLUDE、APP_URL）
 - 現状：escon.passme.jp は、練習用（テスト用Firebase smipocket-stg につないでいる。検索に載らない設定）。functions の許可先（CORS）に、4つのサブドメインを追加済み
+- コードの切り替え対応（済）：`functions/.env.<プロジェクトID>`、`tenants/<名前>/tenant.env`（FB_*）、`PP_TENANT=<名前>` で scripts の接続先を切り替え。手順は `PRODUCTION-SETUP.md`
 - 未対応：デベロッパーごとのFirebase本番プロジェクト作成（QLEA契約）と設定ファイルの差し替え、freadia・leven・lejade の `tenants/` 作成、メールの迷惑メール対策（SPF・DKIM・DMARC）、GTM（QLEAのコンテナ）のURL差し替え、本番ではescon-form／formを置かない（EXCLUDE）
 
 ## テスト用アカウント・秘密情報（Gitには入っていません）

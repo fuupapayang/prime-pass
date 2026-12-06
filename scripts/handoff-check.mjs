@@ -1,6 +1,6 @@
 // 引き継ぎ番号（QR・ホーム画面追加用）の確認。  node scripts/handoff-check.mjs
-const KEY = 'AIzaSyC8f-gfj7rVvrkXwErw1bdC5HMixpI9kfA';
-const FN = 'https://asia-northeast1-smipocket-stg.cloudfunctions.net';
+import { WEBKEY, FN } from './project.mjs';
+const KEY = WEBKEY;
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 const post = async (u, b, tok, ua) => (await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(ua ? { 'User-Agent': ua } : {}), ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: JSON.stringify(b) })).json();
 const ok = (l, c) => console.log(`${l}: ${c ? '期待どおり' : 'NG'}`);

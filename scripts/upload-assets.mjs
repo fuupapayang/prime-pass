@@ -6,11 +6,10 @@ import { readFileSync, mkdirSync, existsSync, statSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join, extname } from 'node:path';
 import { tmpdir } from 'node:os';
+import { P, BUCKET } from './project.mjs';
 
 const SRC = process.argv[2];
 if (!SRC) { console.error('素材のフォルダを指定してください'); process.exit(1); }
-const P = 'smipocket-stg';
-const BUCKET = 'smipocket-stg.firebasestorage.app';
 const TMP = join(tmpdir(), 'primepass-assets');
 mkdirSync(TMP, { recursive: true });
 const TOKEN = execFileSync('gcloud', ['auth', 'print-access-token'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();

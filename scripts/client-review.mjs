@@ -5,7 +5,7 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync, existsSync, unlinkSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
-const P = 'smipocket-stg';
+import { P, LOCAL, SITE_URL } from './project.mjs';
 const AUTH = `https://identitytoolkit.googleapis.com/v1/projects/${P}`;
 const DOC = `projects/${P}/databases/(default)/documents`;
 const tok = execFileSync('gcloud', ['auth', 'print-access-token'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
@@ -33,5 +33,5 @@ for (const a of ACCOUNTS) {
   lines.push(`${a.name}　${a.email}`);
   console.log('作成', a.email);
 }
-if (remove) { if (existsSync('.local/client-review.txt')) unlinkSync('.local/client-review.txt'); }
-else writeFileSync('.local/client-review.txt', `クライアント確認用（二段階認証なし）\nパスワード: ${PASSWORD}\n${lines.join('\n')}\n管理画面: https://fuupapayang.github.io/prime-pass/admin/\n`);
+if (remove) { if (existsSync(`${LOCAL}/client-review.txt`)) unlinkSync(`${LOCAL}/client-review.txt`); }
+else writeFileSync(`${LOCAL}/client-review.txt`, `クライアント確認用（二段階認証なし）\nパスワード: ${PASSWORD}\n${lines.join('\n')}\n管理画面: ${SITE_URL}admin/\n`);

@@ -3,15 +3,14 @@
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { signInWithMfa, enrollTotp } from './mfa.mjs';
+import { P, WEBKEY, FN, BUCKET, LOCAL, SITE_URL } from './project.mjs';
 
-const P = 'smipocket-stg';
-const KEY = 'AIzaSyC8f-gfj7rVvrkXwErw1bdC5HMixpI9kfA';
-const FN = `https://asia-northeast1-${P}.cloudfunctions.net`;
-const PW = readFileSync('.local/test-accounts.txt', 'utf8').match(/共通パスワード: (\S+)/)[1];
+const KEY = WEBKEY;
+const PW = readFileSync(`${LOCAL}/test-accounts.txt`, 'utf8').match(/共通パスワード: (\S+)/)[1];
 const PROPS = ['hayama24', 'meguro62', 'doyama227', 'ost-garden'];
 const COLS = ['memberships', 'contacts', 'inquiries', 'events', 'notices'];
 
-const SECRETS = JSON.parse(readFileSync('.local/mfa-secrets.json', 'utf8'));
+const SECRETS = JSON.parse(readFileSync(`${LOCAL}/mfa-secrets.json`, 'utf8'));
 const tokCache = {};
 const signIn = async (email) => (tokCache[email] ||= (await signInWithMfa({ email, password: PW, key: KEY, secret: SECRETS[email] })).idToken);
 const canRead = async (tok, col, p) => {
@@ -72,7 +71,7 @@ for (const [email, p, ex] of SEND) {
 
 console.log('\n■ お客様の登録〜ログイン（一時番号）');
 const email = `verify${Date.now()}@example.com`;
-const ir = await fetch(`${FN}/intake`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://fuupapayang.github.io' }, body: JSON.stringify({ name: '自動 テスト', email, phone: '090-0000-0000', property: 'meguro62', formType: 'entry', consent: true }) });
+const ir = await fetch(`${FN}/intake`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: new URL(SITE_URL).origin }, body: JSON.stringify({ name: '自動 テスト', email, phone: '090-0000-0000', property: 'meguro62', formType: 'entry', consent: true }) });
 const { token } = await ir.json();
 const rd1 = await (await fetch(`${FN}/redeemToken`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: { token } }) })).json();
 const rd2 = await (await fetch(`${FN}/redeemToken`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: { token } }) })).json();
@@ -242,7 +241,7 @@ try {
     const ms = await run('memberships', 'cid', 'EQUAL', cid);
     for (const m of ms) n += await del(await run('events', 'anonId', 'EQUAL', m.fields.anonId.stringValue));
     const gsd = await run('guides', 'cid', 'EQUAL', cid);
-    for (const g of gsd) { if (g.fields.filePath) await fetch(`https://storage.googleapis.com/storage/v1/b/smipocket-stg.firebasestorage.app/o/${encodeURIComponent(g.fields.filePath.stringValue)}`, { method: 'DELETE', headers: H }); }
+    for (const g of gsd) { if (g.fields.filePath) await fetch(`https://storage.googleapis.com/storage/v1/b/${BUCKET}/o/${encodeURIComponent(g.fields.filePath.stringValue)}`, { method: 'DELETE', headers: H }); }
     n += await del(gsd);
     n += await del(await run('contents', 'property', 'EQUAL', 'meguro62').then((l) => l.filter((d) => d.fields.title && d.fields.title.stringValue.startsWith('[自動テスト]'))));
     n += await del(ms); n += await del(await run('inquiries', 'cid', 'EQUAL', cid)); n += await del(await run('contacts', 'cid', 'EQUAL', cid));

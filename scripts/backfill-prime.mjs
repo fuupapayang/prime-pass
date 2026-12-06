@@ -1,6 +1,6 @@
 // これまでにフォームから登録した人（intakeIndex）に、「エスコン プライム」の登録を追加する（テスト環境用）。  node scripts/backfill-prime.mjs
 import { execFileSync } from 'node:child_process';
-const P = 'smipocket-stg';
+import { P } from './project.mjs';
 const DOC = `projects/${P}/databases/(default)/documents`;
 const tok = execFileSync('gcloud', ['auth', 'print-access-token'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
 const H = { Authorization: `Bearer ${tok}`, 'X-Goog-User-Project': P, 'Content-Type': 'application/json' };
