@@ -1,6 +1,6 @@
 // PRIME PASS 管理画面（6つの役割：ADEX / QLEA / ES CON本社 / 物件担当者1〜3）
 import {
-  auth, db, authReady, call, signInWithEmailAndPassword, signOut, onAuthStateChanged, multiFactor, getMultiFactorResolver, TotpMultiFactorGenerator,
+  auth, db, authReady, call, signInWithEmailAndPassword, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword, sendPasswordResetEmail, onAuthStateChanged, multiFactor, getMultiFactorResolver, TotpMultiFactorGenerator,
   collection, query, where, getDocs, doc, getDoc, $, $$, esc, fmtDate,
 } from './fb.js';
 import { ENV_LABEL, assetKey } from './config.js';
@@ -34,20 +34,96 @@ function viewLogin(msg = '') {
     <div class="brand" style="margin-bottom:6px"><span class="mark">P</span>PRIME PASS</div>
     <p class="eyebrow" style="margin-top:14px">Membership management</p>
     <h1 class="display" style="font-size:30px">Sign in</h1>
-    <div class="banner warn" style="margin-top:14px">${ENV_LABEL}。テスト用のID・パスワードで、ログインしてください。</div>
+    ${ENV_LABEL ? `<div class="banner warn" style="margin-top:14px">${ENV_LABEL}。テスト用のID・パスワードで、ログインしてください。</div>` : ''}
     <form id="lf" style="margin-top:6px">
       <div class="field"><label>ID（メールアドレス形式）</label><input class="input" id="em" type="email" autocomplete="username" required></div>
       <div class="field"><label>パスワード</label><input class="input" id="pw" type="password" autocomplete="current-password" required></div>
       <button class="btn" id="lb" type="submit">ログイン</button>
     </form>
     <div id="lerr" style="margin-top:14px">${msg}</div>
+    <p class="xs" style="margin-top:6px"><a href="#" id="forgot" style="color:var(--green)">パスワードを忘れた場合</a></p>
   </div>`;
+  $('#forgot').addEventListener('click', (e) => { e.preventDefault(); viewForgot($('#em').value.trim()); });
   $('#lf').addEventListener('submit', async (e) => {
     e.preventDefault(); $('#lb').disabled = true;
     try { await signInWithEmailAndPassword(auth, $('#em').value.trim(), $('#pw').value); }
     catch (err) {
       if (err.code === 'auth/multi-factor-auth-required') return view2FA(getMultiFactorResolver(auth, err));
       $('#lerr').innerHTML = '<div class="banner err">IDまたはパスワードが、違います</div>'; $('#lb').disabled = false;
+    }
+  });
+}
+
+/* ---------- パスワードを忘れた場合（再設定のメールを送る） ---------- */
+const PW_MIN = 12;
+function viewForgot(email = '') {
+  root.innerHTML = `<div class="login-box">
+    <p class="eyebrow">Membership management</p><h1 class="display" style="font-size:30px">Reset password</h1>
+    <p class="muted small" style="margin-top:14px">ログインに使っているメールアドレスを入力してください。パスワードを再設定するためのメールをお送りします。</p>
+    <div class="field"><label>ID（メールアドレス）</label><input class="input" id="rem" type="email" value="${esc(email)}" autocomplete="username"></div>
+    <button class="btn" id="rgo">再設定のメールを送る</button><div id="rmsg" style="margin-top:14px"></div>
+    <p class="xs muted" style="margin-top:14px">再設定したあとも、ログインには、認証アプリのコードが必要です。メールが届かない場合や、認証アプリの端末をなくした場合は、ADEXへご連絡ください。</p>
+    <button class="btn ghost" id="rback" style="margin-top:12px">ログイン画面へ戻る</button></div>`;
+  $('#rback').addEventListener('click', () => viewLogin());
+  $('#rgo').addEventListener('click', async () => {
+    const em = $('#rem').value.trim(); if (!em) return;
+    $('#rgo').disabled = true;
+    try { await sendPasswordResetEmail(auth, em); } catch (e) { /* 登録の有無を、画面から分からないようにするため、同じ表示にする */ }
+    $('#rmsg').innerHTML = '<div class="banner ok">登録されているメールアドレスであれば、再設定のメールをお送りしました。メールのリンクから、新しいパスワードを設定してください（届かないときは、迷惑メールのフォルダもご確認ください）。</div>';
+    setTimeout(() => { $('#rgo').disabled = false; }, 30000);
+  });
+}
+
+/* ---------- パスワードの変更（ログイン中） ---------- */
+function detailPassword() {
+  return `<button class="btn sm ghost" id="back">‹ メニューへ</button>
+  <p class="eyebrow" style="margin-top:16px">Account</p><h1 class="display" style="font-size:30px;margin-bottom:14px">Change password</h1>
+  <div class="card"><div style="font-size:13px;color:var(--muted);margin-bottom:10px">ログイン中のアカウント：${esc(S.user.email)}</div>
+  <div class="field"><label>いまのパスワード</label><input class="input" id="pwc" type="password" autocomplete="current-password"></div>
+  <div class="field"><label>新しいパスワード（${PW_MIN}文字以上）</label><input class="input" id="pwn" type="password" autocomplete="new-password"></div>
+  <div class="field"><label>新しいパスワード（もう一度）</label><input class="input" id="pwn2" type="password" autocomplete="new-password"></div>
+  <button class="btn" id="pwgo">変更する</button><div id="pwmsg" style="margin-top:12px"></div>
+  <div id="pwmfa" style="margin-top:12px"></div>
+  <p class="xs muted" style="margin-top:12px">変更には、いまのパスワードと、認証アプリのコードが必要です。</p></div>`;
+}
+function bindPassword() {
+  const msg = (cls, t) => { $('#pwmsg').innerHTML = `<div class="banner ${cls}">${t}</div>`; };
+  let busy = false;
+  $('#pwgo').addEventListener('click', async () => {
+    if (busy) return;
+    const cur = $('#pwc').value, nw = $('#pwn').value, nw2 = $('#pwn2').value;
+    if (!cur) return msg('err', 'いまのパスワードを入力してください');
+    if (nw.length < PW_MIN) return msg('err', `新しいパスワードは、${PW_MIN}文字以上にしてください`);
+    if (nw !== nw2) return msg('err', '新しいパスワードが、一致しません');
+    if (nw === cur) return msg('err', '新しいパスワードは、いまのものと、違うものにしてください');
+    busy = true; $('#pwgo').disabled = true; msg('', '確認しています…');
+    const finish = async () => {
+      try { await updatePassword(auth.currentUser, nw); $('#pwmfa').innerHTML = ''; ['#pwc', '#pwn', '#pwn2'].forEach((i) => { $(i).value = ''; }); msg('ok', 'パスワードを変更しました。次回のログインから、新しいパスワードをお使いください。'); }
+      catch (e) { msg('err', '変更できませんでした：' + esc(e.code || e.message)); }
+      busy = false; $('#pwgo').disabled = false;
+    };
+    try {
+      await reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(auth.currentUser.email, cur));
+      await finish();
+    } catch (err) {
+      if (err.code === 'auth/multi-factor-auth-required') {
+        const resolver = getMultiFactorResolver(auth, err);
+        msg('', '認証アプリの6桁のコードを入力してください');
+        $('#pwmfa').innerHTML = codeBoxes('pwc2');
+        let done = false;
+        bindCodeBoxes('pwc2', async (code) => {
+          if (done) return; done = true;
+          try {
+            const hint = resolver.hints.find((h) => h.factorId === 'totp') || resolver.hints[0];
+            await resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(hint.uid, code));
+            await finish();
+          } catch (e) { done = false; $$('#pwc2 input').forEach((b) => { b.value = ''; }); $('#pwc2 input').focus(); msg('err', 'コードが違います。認証アプリの、いまのコードを入力してください'); }
+        });
+      } else {
+        const bad = ['auth/wrong-password', 'auth/invalid-credential', 'auth/invalid-login-credentials'].includes(err.code);
+        msg('err', bad ? 'いまのパスワードが、違います' : esc('確認できませんでした：' + (err.code || err.message)));
+        busy = false; $('#pwgo').disabled = false;
+      }
     }
   });
 }
@@ -402,7 +478,8 @@ function tabMenu() {
   <div style="background:var(--green);color:#fff;padding:16px;display:flex;gap:14px;align-items:center;margin-bottom:18px"><span style="width:44px;height:44px;background:var(--gold);display:grid;place-items:center;font-family:var(--serif-jp);font-size:18px">${esc(initial(S.user.displayName || roleName()))}</span><div><div>${esc(S.user.displayName || roleName())}</div><div class="xs" style="opacity:.8">${esc(roleName())}</div></div></div>
   <div style="border-top:1px solid var(--line)">${menuItems().map(([k, l, d]) => `<a href="#" data-gotab="${k}" style="display:flex;justify-content:space-between;align-items:center;padding:16px 2px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit"><span><b style="font-weight:500">${l}</b><br><span class="xs muted">${d}</span></span><span class="muted">›</span></a>`).join('')}</div>
   <div class="kv" style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);margin-top:8px"><span class="muted">二段階認証</span><span style="color:var(--ok)">${t0NoMfa() ? 'なし（確認用）' : '有効（認証アプリ）'}</span></div><p class="xs muted" style="margin-top:12px">${esc(roleSummary())}</p>
-  <button class="btn ghost" id="lo2" style="margin-top:18px;color:var(--danger);border-color:var(--danger)">ログアウト</button>`;
+  <button class="btn ghost" id="pwBtn" style="margin-top:18px">パスワードを変更</button>
+  <button class="btn ghost" id="lo2" style="margin-top:10px;color:var(--danger);border-color:var(--danger)">ログアウト</button>`;
 }
 
 function detailGuide() {
@@ -671,12 +748,13 @@ function bindStaff() {
 
 function render(full = true) {
   const views = { contents: tabContents, overview: tabOverview, members: tabMembers, notices: tabNotices, inquiries: tabInquiries, reservations: tabReservations, events: tabEvents, admin: tabAdmin, properties: tabProperties, staff: tabStaff, menu: tabMenu };
-  const dv = { member: detailMember, inq: detailInquiry, compose: detailCompose, review: detailReview, guide: detailGuide, content: detailContent, creview: detailContentReview, property: detailProperty, newstaff: detailStaff };
+  const dv = { member: detailMember, inq: detailInquiry, compose: detailCompose, review: detailReview, guide: detailGuide, content: detailContent, creview: detailContentReview, property: detailProperty, newstaff: detailStaff, password: detailPassword };
   const inner = S.detail ? dv[S.detail.type]() : views[S.tab]();
   shell(inner);
   const back = $('#back'); if (back) back.addEventListener('click', () => { S.detail = null; render(); });
   $$('[data-soon]').forEach((b) => b.addEventListener('click', () => alert(`「${b.dataset.soon}」は、これから作ります。`)));
   const lo = $('#lo2'); if (lo) lo.addEventListener('click', () => signOut(auth));
+  const pb = $('#pwBtn'); if (pb) pb.addEventListener('click', () => { S.detail = { type: 'password' }; render(); window.scrollTo(0, 0); });
   if (S.detail) {
     if (S.detail.type === 'inq') bindInquiryDetail();
     if (S.detail.type === 'compose') bindCompose();
@@ -687,6 +765,7 @@ function render(full = true) {
     if (S.detail.type === 'member') { const gb = $('#guideBtn'); if (gb) gb.addEventListener('click', () => { S.detail = { type: 'guide', mid: S.detail.id }; render(); window.scrollTo(0, 0); }); }
     if (S.detail.type === 'property') bindProperties();
     if (S.detail.type === 'newstaff') bindStaff();
+    if (S.detail.type === 'password') bindPassword();
     return;
   }
   if (S.tab === 'contents') bindContents();
