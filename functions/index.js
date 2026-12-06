@@ -25,6 +25,10 @@ setGlobalOptions({ region: 'asia-northeast1', maxInstances: 5, memory: '256MiB' 
 const SITE = 'https://fuupapayang.github.io/prime-pass/';
 const ALLOWED_ORIGINS = [
   'https://fuupapayang.github.io',
+  'https://escon.passme.jp',
+  'https://freadia.passme.jp',
+  'https://leven.passme.jp',
+  'https://lejade.passme.jp',
   'http://localhost:8080',
   'http://127.0.0.1:8080',
   'http://localhost:5000',

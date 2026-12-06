@@ -32,6 +32,14 @@
 - 仕組み：確認用アカウントにだけ、権限 noMfa を付けた（既存の担当者の二段階認証は、そのまま）
 - 元に戻す：`node scripts/client-review.mjs --remove`（4アカウントを削除）。コードの noMfa 判定は、該当アカウントがなければ働かない
 
+## 本番サーバー（Xserver）への公開（2026-12-06）
+- 方針：画面（HTML・JS）は Xserver、ログイン・DB・通知は、デベロッパーごとのFirebaseプロジェクト（契約者はQLEA）。デベロッパーごとにサブドメインを分け、会員情報も共有しない。管理画面も、デベロッパーごと（`<サブドメイン>/admin/`）
+- サブドメイン：escon／freadia／leven／lejade（`*.passme.jp`）。XServer Business（サーバーID xb123456、ホスト sv994.xbiz.ne.jp、SSHポート10022）。公開フォルダ：`~/passme.jp/public_html/<サブドメイン>/`
+- 接続情報：`.local/xserver.env`、秘密鍵 `.local/xserver.key`（Git管理外）。サーバーパネルのSSH設定に、公開鍵（ラベル prime-pass-deploy）を1つ登録済み
+- 公開：`scripts/deploy.sh escon [--dry-run]`（docs/ ＋ `tenants/<名>/overlay/` の上書き → rsync）。設定は `tenants/<名>/tenant.env`（NOINDEX、EXCLUDE、APP_URL）
+- 現状：escon.passme.jp は、練習用（テスト用Firebase smipocket-stg につないでいる。検索に載らない設定）。functions の許可先（CORS）に、4つのサブドメインを追加済み
+- 未対応：デベロッパーごとのFirebase本番プロジェクト作成（QLEA契約）と設定ファイルの差し替え、freadia・leven・lejade の `tenants/` 作成、メールの迷惑メール対策（SPF・DKIM・DMARC）、GTM（QLEAのコンテナ）のURL差し替え、本番ではescon-form／formを置かない（EXCLUDE）
+
 ## テスト用アカウント・秘密情報（Gitには入っていません）
 - `.local/test-accounts.txt`（共通パスワード、設定キー）、`.local/mfa-secrets.json`、`.local/mfa-qr.html`（認証アプリ用QR）
 - 認証アプリを登録し直す必要がある場合は、`scripts/seed.mjs`（全データを作り直す。登録者のテストデータも消える）か、`scripts/add-staff4.mjs`（staff4のみ）
