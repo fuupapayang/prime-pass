@@ -41,3 +41,14 @@ const rs = /firebase\.initializeApp\(\{[\s\S]*?\}\);/;
 must(rs.test(s), 'firebase-messaging-sw.js'); s = s.replace(rs, `firebase.initializeApp({\n${lit(fb, '  ')}\n});`);
 writeFileSync(sp, s);
 console.log(`接続設定を書き換えました：${fb.projectId}`);
+
+// まねフォーム（escon-form）のタグが送る、受付窓口（intake）のURLも、接続先のプロジェクトに合わせる
+import { readdirSync, statSync } from 'node:fs';
+const walk = (d) => readdirSync(d).flatMap((n) => { const f = join(d, n); return statSync(f).isDirectory() ? walk(f) : [f]; });
+const ef = join(W, 'escon-form');
+if (existsSync(ef)) {
+  for (const f of walk(ef).filter((x) => /\.(js|html)$/.test(x))) {
+    const t = readFileSync(f, 'utf8'); const u = t.replace(/https:\/\/asia-northeast1-[a-z0-9-]+\.cloudfunctions\.net\//g, `https://asia-northeast1-${env.FB_PROJECT}.cloudfunctions.net/`);
+    if (u !== t) writeFileSync(f, u);
+  }
+}
