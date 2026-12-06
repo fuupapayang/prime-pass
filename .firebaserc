@@ -1,3 +1,3 @@
 {
-  "projects": { "default": "smipocket-stg", "stg": "smipocket-stg" }
+  "projects": { "default": "smipocket-stg", "stg": "smipocket-stg", "escon": "prime-pass-escon" }
 }
