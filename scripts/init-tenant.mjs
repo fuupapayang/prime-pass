@@ -46,6 +46,6 @@ if (email) {
   await api('POST', `${AUTH}/accounts:update`, { localId: uid, customAttributes: JSON.stringify({ role: 'adex' }) });
   await api('PATCH', `https://firestore.googleapis.com/v1/${DOC}/staff/${uid}`, { fields: fields({ email, displayName: name, role: 'adex', properties: [], disabled: false }) });
   mkdirSync(LOCAL, { recursive: true });
-  if (!existsSync(`${LOCAL}/adex-initial.txt`) || /作成しました/.test('')) writeFileSync(`${LOCAL}/adex-initial.txt`, `ADEX管理者（初期）\nID: ${email}\n初期パスワード: ${PASSWORD}\n管理画面: ${SITE_URL}admin/\n初回ログインで、認証アプリ（二段階認証）を設定し、パスワードを変更してください。\n`);
+  if (!existsSync(`${LOCAL}/adex-initial.txt`) || /作成しました/.test('')) writeFileSync(`${LOCAL}/adex-initial.txt`, `ADEX管理者（初期）\nID: ${email}\n初期パスワード: ${PASSWORD}\n管理画面: ${SITE_URL}admin/\n初回ログインで、認証アプリ（二段階認証）を設定してください。\n`);
   console.log(`管理者（ADEX）を作成しました：${email}（パスワードは ${LOCAL}/adex-initial.txt）`);
 }
